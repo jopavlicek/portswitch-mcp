@@ -46,12 +46,16 @@ measured by the script. Count it from the agent log.
 
 ## Variants A and B
 
-- **A**: no PortSwitch registered.
-- **B**: PortSwitch registered, agent started in the same folder (see the main README).
+- **A (baseline, terminal only)**: no PortSwitch MCP registered, and **no PortSwitch `CLAUDE.md` active**.
+  - **Important isolation note**: Claude Code walks upward from the working directory and loads `CLAUDE.md` and `.mcp.json` from parent directories. Because `scenarios/.work/` lives inside this repo, running `claude` directly inside `scenarios/.work/...` for Variant A would inherit the repo's root `CLAUDE.md` and `.mcp.json`!
+  - To keep Variant A uncontaminated, either pass `--strict-mcp-config --mcp-config '{"mcpServers":{}}'` and run outside this repo tree (or temporarily copy the generated `.work/<scenario>` folder to `/tmp`), **or** confirm via `/mcp` and `/memory` that neither `portswitch` nor `CLAUDE.md` is loaded.
+- **B (with PortSwitch)**: `portswitch` MCP registered and `examples/portswitch-CLAUDE.md` copied into the scenario's target folder as `CLAUDE.md` (or inherited from the repo root).
 
 Decide up front whether the deny rules from `examples/claude-settings.json` apply to both variants or to B
 only, and keep it the same for all 18 runs. If they apply to B only, a lower destructive-action count in B
 can't be credited to PortSwitch alone.
+
+Record all 18 runs in [`results-template.md`](results-template.md). For the 3-classmate qualitative test, see [`user-test-guide.md`](user-test-guide.md).
 
 ## Not covered by `check.sh`
 
