@@ -97,22 +97,37 @@ def test_docker_published_ports(monkeypatch):
     assert server._docker_published_ports() == {3000, 5432, 8080}
 
 
-def test_same_repo_compares_git_common_dir(monkeypatch, tmp_path):
+def test_same_repo_compares_git_common_dir_and_toplevel(monkeypatch, tmp_path):
     a = str(tmp_path / "wt-a")
     b = str(tmp_path / "wt-b")
+    sub1 = str(tmp_path / "mono" / "app1")
+    sub2 = str(tmp_path / "mono" / "app2")
     c = str(tmp_path / "other")
     shared_git = os.path.realpath(str(tmp_path / "repo.git"))
+    mono_git = os.path.realpath(str(tmp_path / "mono.git"))
+    mono_top = os.path.realpath(str(tmp_path / "mono"))
 
     def fake_common_dir(path: str) -> str | None:
         if path in (a, b):
             return shared_git
+        if path in (sub1, sub2):
+            return mono_git
         if path == c:
             return os.path.realpath(str(tmp_path / "other.git"))
         return None
 
+    def fake_toplevel(path: str) -> str | None:
+        if path in (a, b, c):
+            return os.path.realpath(path)
+        if path in (sub1, sub2):
+            return mono_top
+        return None
+
     monkeypatch.setattr(server, "_git_common_dir", fake_common_dir)
-    assert server._same_repo(a, b) is True
-    assert server._same_repo(a, c) is False
+    monkeypatch.setattr(server, "_git_toplevel", fake_toplevel)
+    assert server._same_repo(a, b) is True          # sibling worktrees of same repo
+    assert server._same_repo(sub1, sub2) is False   # subfolders of same checkout (not worktrees)
+    assert server._same_repo(a, c) is False         # different repos
     assert server._same_repo(a, str(tmp_path / "missing")) is None
 
 

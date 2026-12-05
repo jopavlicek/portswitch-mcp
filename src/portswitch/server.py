@@ -155,13 +155,32 @@ def _git_common_dir(path: str) -> str | None:
     return os.path.realpath(os.path.join(path, out))  # output may be relative to `path`
 
 
+def _git_toplevel(path: str) -> str | None:
+    """The working-tree root of the git checkout `path` belongs to."""
+
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"], cwd=path,
+            capture_output=True, text=True, encoding="utf-8", errors="replace", check=True,
+        ).stdout.strip()
+    except (FileNotFoundError, NotADirectoryError, subprocess.CalledProcessError):
+        return None
+
+    return os.path.realpath(out)
+
+
 def _same_repo(a: str, b: str) -> bool | None:
-    """True if the two folders are worktrees (or the same checkout) of one git repo."""
+    """True if the two folders belong to different git worktrees of the same repo."""
 
     ga, gb = _git_common_dir(a), _git_common_dir(b)
     if ga is None or gb is None:
         return None  # unknown
-    return ga == gb
+    if ga != gb:
+        return False
+    ta, tb = _git_toplevel(a), _git_toplevel(b)
+    if ta is None or tb is None:
+        return None
+    return ta != tb
 
 
 def _is_anonymous_volume(name: str) -> bool:
